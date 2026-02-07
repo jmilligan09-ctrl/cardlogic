@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CardLogic - Backend Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-8">🎯 CardLogic - Backend Test</h1>
+        
+        <div class="bg-slate-800 rounded-lg p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Test eBay API via Netlify Function</h2>
+            <input 
+                id="appId" 
+                type="text" 
+                value="Jonathan-CardLogi-PRD-12fbe7c23-f26d08d8"
+                placeholder="Your eBay App ID"
+                class="w-full bg-slate-700 border border-slate-600 rounded px-4 py-3 text-white mb-4"
+            />
+            <button 
+                onclick="testAPI()" 
+                class="w-full bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded font-semibold"
+            >
+                Test Netlify Function
+            </button>
+        </div>
+
+        <div id="result" class="bg-slate-800 rounded-lg p-6 hidden">
+            <h3 class="font-semibold mb-2">Result:</h3>
+            <pre id="output" class="text-sm overflow-x-auto bg-slate-900 p-4 rounded"></pre>
+        </div>
+    </div>
+
+    <script>
+        async function testAPI() {
+            const appId = document.getElementById('appId').value;
+            const resultDiv = document.getElementById('result');
+            const output = document.getElementById('output');
+            
+            resultDiv.classList.remove('hidden');
+            output.textContent = 'Testing... Please wait...';
+            
+            try {
+                const response = await fetch('/.netlify/functions/ebay', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        appId: appId,
+                        operation: 'findItemsAdvanced',
+                        keywords: 'sports cards'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.findItemsAdvancedResponse?.[0]?.ack?.[0] === 'Success') {
+                    const count = data.findItemsAdvancedResponse[0].searchResult[0]['@count'];
+                    output.textContent = `✅ SUCCESS!\n\nYour eBay API is working!\nFound ${count} items for "sports cards"\n\n` + JSON.stringify(data, null, 2).substring(0, 500);
+                    output.className = 'text-sm overflow-x-auto bg-slate-900 p-4 rounded text-green-400';
+                } else {
+                    output.textContent = '❌ eBay API Error:\n\n' + JSON.stringify(data, null, 2);
+                    output.className = 'text-sm overflow-x-auto bg-slate-900 p-4 rounded text-red-400';
+                }
+            } catch (err) {
+                output.textContent = `❌ Network Error:\n\n${err.message}\n\nThe Netlify Function may not be deployed yet. Wait 2-3 minutes after deployment.`;
+                output.className = 'text-sm overflow-x-auto bg-slate-900 p-4 rounded text-red-400';
+            }
+        }
+    </script>
+</body>
+</html>
